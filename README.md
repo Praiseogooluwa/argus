@@ -31,6 +31,24 @@ docker compose up --build
 
 Visit **http://localhost:8000** to see your dashboard with generated incident reports.
 
+### Point it at your real logs
+
+```bash
+# Single log file (syslog-style or CICIDS-style CSV)
+python pipeline.py --path /var/log/auth.log
+
+# A whole directory of logs
+python pipeline.py --dir /var/log/nginx
+
+# Just index logs without burning LLM calls (bring your logs into Chroma first)
+python pipeline.py --dir /var/log --ingest-only
+
+# Control cost: stop after N incident reports
+python pipeline.py --dir /var/log --max-reports 5
+```
+
+Argus parses what it can and tells you how many lines it skipped — no crashes on noisy logs.
+
 See [docs/getting-started.md](docs/getting-started.md) for detailed setup instructions.
 
 ## Architecture

@@ -70,6 +70,24 @@ All configuration is via `.env` file. Key settings:
 | `ABUSEIPDB_API_KEY` | No | - | Optional threat intel lookups |
 | `ACTIONS_ENABLED` | No | `false` | Enable action execution (off by default) |
 
+## Using Your Own Logs
+
+```bash
+# Single file (syslog-style or CICIDS-style CSV)
+python pipeline.py --path /var/log/auth.log
+
+# A directory of logs
+python pipeline.py --dir /var/log/app/
+
+# Ingest-only mode: embed logs without LLM analysis (handy for building context first)
+python pipeline.py --dir /var/log --ingest-only
+
+# Cap the number of incident reports generated per run
+python pipeline.py --dir /var/log --max-reports 5
+```
+
+Argus reports how many lines it parsed vs skipped per file, so you always know its coverage.
+
 ## Running Tests
 
 ```bash
