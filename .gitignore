@@ -1,0 +1,38 @@
+# Environment
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+*.egg
+venv/
+.venv/
+
+# Chroma vector DB
+chroma_db/
+
+# Dashboard data
+reports_db.json
+
+# Logs
+alerts.log
+*.log
+
+# Generated sample data
+ingestion/sample_data/synthetic_*
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+.docker/

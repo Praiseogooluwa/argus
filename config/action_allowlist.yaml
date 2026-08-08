@@ -1,0 +1,27 @@
+# Action Allowlist
+# Only actions listed here can be executed by the Action Executor.
+# Each entry must have a name, description, and the module path to the handler.
+#
+# To add a new action, append to the 'actions' list with a unique name and
+# the dotted Python path to a callable that accepts (event, report) kwargs.
+
+actions:
+  - name: write_to_alerts_log
+    description: Append the incident report to alerts.log
+    handler: argus.executor.actions.write_to_alerts_log
+    enabled: true
+
+  - name: post_to_webhook
+    description: POST the incident report as JSON to a configured webhook URL
+    handler: argus.executor.actions.post_to_webhook
+    enabled: true
+
+  - name: post_to_slack
+    description: Send the incident report summary to a Slack channel via webhook
+    handler: argus.executor.actions.post_to_slack
+    enabled: true
+
+  - name: create_github_issue
+    description: Create a GitHub issue from the incident report
+    handler: argus.executor.actions.create_github_issue
+    enabled: true

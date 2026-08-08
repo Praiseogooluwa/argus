@@ -1,0 +1,15 @@
+version: "3.8"
+
+services:
+  argus:
+    build: .
+    container_name: argus
+    ports:
+      - "${API_PORT:-8000}:8000"
+    env_file:
+      - .env
+    volumes:
+      - ./chroma_db:/app/chroma_db
+      - ./reports_db.json:/app/reports_db.json
+      - ./alerts.log:/app/alerts.log
+    restart: unless-stopped
