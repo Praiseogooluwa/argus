@@ -17,6 +17,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from dashboard.db import get_db
+from agents.guardrail import load_allowlist
 
 app = FastAPI(title="Argus Dashboard")
 
@@ -75,6 +76,12 @@ def edit_report(report_id: str, body: EditRequest):
     if not success:
         raise HTTPException(status_code=404, detail="Report not found")
     return {"status": "updated", "report_id": report_id}
+
+
+@app.get("/api/allowlist")
+def get_allowlist():
+    """Return the configured action allowlist (for the approve-AI action picker)."""
+    return [a for a in load_allowlist() if a.get("enabled", True)]
 
 
 @app.get("/api/stats")
@@ -185,6 +192,9 @@ function renderReports(reports, viewId) {
 
 function renderReportCard(r) {
   const created = new Date(r.created_at * 1000).toLocaleString();
+  const approvedInfo = r.status === 'approved' && r.approved_actions && r.approved_actions.length
+    ? `<div class="report-meta" style="margin-top:8px"><span>Executed: ${r.approved_actions.join(', ')}</span></div>`
+    : '';
   return `
     <div class="report-card ${r.status}">
       <div class="report-meta">
@@ -193,6 +203,7 @@ function renderReportCard(r) {
         <span class="badge ${r.status}">${r.status}</span>
       </div>
       <div class="report-content" id="content-${r.id}">${renderMarkdown(r.report)}</div>
+      <div id="action-picker-${r.id}" class="checkbox-group hidden"></div>
       <div id="actions-${r.id}" class="report-actions">
         ${r.status === 'pending' ? `
           <button class="btn btn-approve" onclick="approveReport('${r.id}')">Approve</button>
@@ -200,9 +211,31 @@ function renderReportCard(r) {
           <button class="btn btn-edit" onclick="editReport('${r.id}')">Edit</button>
         ` : ''}
       </div>
+      ${r.status === 'pending' ? actionPicker(r) : ''}
+      ${approvedInfo}
     </div>
   `;
 }
+
+function actionPicker(r) {
+  const picker = document.getElementById('action-picker-' + r.id);
+  if (!picker) return '';
+  picker.innerHTML =
+    `<div style="font-size:12px;color:#8b949e;margin:4px 0">Actions to execute on approval:</div>` +
+    (window.argusAllowlist || []).map(a =>
+      `<label><input type="checkbox" value="${a.name}" id="act-${r.id}-${a.name}"> ${a.name}</label>`
+    ).join('') +
+    `<div style="margin-top:6px"><button class="btn" onclick="approveReport('${r.id}')">Approve</button></div>`;
+  picker.classList.remove('hidden');
+  return '';
+}
+
+async function loadAllowlist() {
+  try {
+    window.argusAllowlist = await (await fetch('/api/allowlist')).json();
+  } catch (e) { window.argusAllowlist = []; }
+}
+window.addEventListener('DOMContentLoaded', loadAllowlist);
 
 function renderMarkdown(text) {
   if (!text) return '';
@@ -221,7 +254,9 @@ function renderMarkdown(text) {
 }
 
 async function approveReport(id) {
-  const payload = {};
+  const checks = document.querySelectorAll(`#action-picker-${id} input[type="checkbox"]:checked`);
+  const actions = Array.from(checks).map(c => c.value);
+  const payload = actions.length ? {actions: actions} : {};
   const r = await fetch('/api/reports/' + id + '/approve', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},

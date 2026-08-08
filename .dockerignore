@@ -1,0 +1,16 @@
+.git
+.gitignore
+.env
+venv/
+.venv/
+__pycache__/
+*.pyc
+chroma_db/
+reports_db.json
+alerts.log
+eval/results.json
+tests/
+docs/
+*.md
+Makefile
+.git*

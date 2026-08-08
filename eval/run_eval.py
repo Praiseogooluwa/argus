@@ -55,10 +55,12 @@ def run_eval(
         ev = event_from_dict(item)
         true_label = item.get("label", "unknown")
         expected = item.get("expected_action", "ignore")
+        category = item.get("category", "unknown")
+        is_attack = true_label in ("malicious", "suspicious")
 
         start = time.time()
         if dry_run:
-            should_investigate = true_label == "malicious"
+            should_investigate = is_attack
         else:
             try:
                 plan = plan_event(ev)
@@ -71,22 +73,23 @@ def run_eval(
 
         predicted_label = "malicious" if should_investigate else "benign"
 
-        if true_label == "malicious" and should_investigate:
+        if is_attack and should_investigate:
             tp += 1
-        elif true_label == "benign" and not should_investigate:
+        elif not is_attack and not should_investigate:
             tn += 1
-        elif true_label == "benign" and should_investigate:
+        elif not is_attack and should_investigate:
             fp += 1
-        elif true_label == "malicious" and not should_investigate:
+        elif is_attack and not should_investigate:
             fn += 1
 
         results.append({
             "index": i,
             "source_ip": ev.source_ip,
             "event_type": ev.event_type,
+            "category": category,
             "true_label": true_label,
             "predicted_label": predicted_label,
-            "correct": (true_label == "malicious" and should_investigate) or (true_label == "benign" and not should_investigate),
+            "correct": (is_attack and should_investigate) or (not is_attack and not should_investigate),
             "time_seconds": round(elapsed, 3),
         })
 
@@ -110,8 +113,27 @@ def run_eval(
         "false_positive_rate": round(fpr, 4),
         "f1_score": round(f1, 4),
         "avg_time_per_event_seconds": round(avg_time, 3),
+        "by_category": _category_breakdown(results),
         "results": results,
     }
+
+
+def _category_breakdown(results: List[Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
+    categories: Dict[str, Dict[str, Any]] = {}
+    for r in results:
+        cat = r.get("category", "unknown")
+        entry = categories.setdefault(cat, {"total": 0, "correct": 0})
+        entry["total"] += 1
+        if r["correct"]:
+            entry["correct"] += 1
+    out = {}
+    for cat, entry in categories.items():
+        out[cat] = {
+            "total": entry["total"],
+            "correct": entry["correct"],
+            "accuracy": round(entry["correct"] / entry["total"], 4) if entry["total"] else 0.0,
+        }
+    return out
 
 
 def print_report(stats: Dict[str, Any]):
@@ -130,22 +152,38 @@ def print_report(stats: Dict[str, Any]):
     print(f"False Positive Rate: {stats['false_positive_rate']:.2%}")
     print(f"F1 Score:          {stats['f1_score']:.2%}")
     print(f"Avg Time/Event:    {stats['avg_time_per_event_seconds']:.2f}s")
+    if stats.get("by_category"):
+        print("-" * 60)
+        print("By category:")
+        for cat, entry in sorted(stats["by_category"].items()):
+            acc = f"{entry['accuracy']:.0%}"
+            print(f"  {cat:<20} {entry['correct']}/{entry['total']} correct ({acc})")
     print("=" * 60)
 
 
 def main():
     import argparse
+    from datetime import datetime
 
     parser = argparse.ArgumentParser(description="Run evaluation on labeled events")
     parser.add_argument("--file", default=str(LABELED_FILE), help="Path to labeled events JSONL file")
     parser.add_argument("--dry-run", action="store_true", help="Skip LLM calls, use labels directly")
     parser.add_argument("--json", action="store_true", help="Output results as JSON")
+    parser.add_argument("--out", default=str(Path(__file__).parent / "results.json"),
+                        help="Write results to a JSON file")
     args = parser.parse_args()
 
     events = load_labeled_events(args.file)
     print(f"Loaded {len(events)} labeled events from {args.file}")
 
     stats = run_eval(events, dry_run=args.dry_run)
+    stats["dry_run"] = args.dry_run
+    stats["run_at"] = datetime.now().isoformat()
+    stats["dataset"] = args.file
+
+    with open(args.out, "w") as f:
+        json.dump(stats, f, indent=2)
+    print(f"Results written to {args.out}")
 
     if args.json:
         print(json.dumps(stats, indent=2))

@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      LLM_PROVIDER: groq
+      ACTIONS_ENABLED: "false"
+      CHROMA_PERSIST_DIR: ./chroma_db_test
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt ruff
+
+      - name: Lint (ruff)
+        run: ruff check . --output-format=concise
+
+      - name: Run parser tests
+        run: python -m pytest tests/test_parsers.py tests/test_guardrail.py tests/test_executor.py -v
+
+      - name: Run embedder tests
+        run: python -m pytest tests/test_embedder.py -v
+
+      - name: Run dashboard API smoke tests
+        run: python -m pytest tests/test_dashboard.py -v
+
+      - name: Run evaluation dry-run
+        run: python eval/run_eval.py --dry-run --json > eval_results.json && cat eval_results.json
+
+      - name: Secret leak guard (fail if stub-looking keys present)
+        run: |
+          ! grep -rE "gsk_[A-Za-z0-9]{20,}|sk-or-v1-[A-Za-z0-9]{20,}" . --include="*.py" --include="*.md" --include="*.yaml" --include="*.yml" --include="*.json"
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Docker image
+        run: docker build -t argus:ci .

@@ -20,7 +20,7 @@ load_dotenv()
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-from ingestion.parsers import NormalizedEvent, parse_syslog, parse_syslog_line, parse_csv_file
+from ingestion.parsers import NormalizedEvent, parse_any_file
 from ingestion.embedder import Embedder
 from agents.graph import run_pipeline
 from agents.llm import has_llm_key
@@ -54,15 +54,11 @@ def ingest_sample_data() -> List[NormalizedEvent]:
 
 
 def parse_file(file_path: Path) -> Tuple[List[NormalizedEvent], int]:
-    """Parse a single file, returning (events, total_lines)."""
-    suffix = file_path.suffix.lower()
-    if suffix == ".csv":
-        events = parse_csv_file(str(file_path))
-        return events, len(events) + 1
+    """Parse a single file, returning (events, total_lines). Never raises."""
     try:
         with open(file_path, "r", encoding="utf-8", errors="replace") as f:
             lines = [l for l in f if l.strip()]
-        events = parse_syslog("\n".join(lines))
+        events = parse_any_file(str(file_path))
         return events, len(lines)
     except Exception as e:
         print(f"  ! Skipped {file_path.name}: {e}")
@@ -83,7 +79,8 @@ def ingest_real_path(path: Path) -> List[NormalizedEvent]:
     if path.is_dir():
         files = sorted(
             [p for p in path.iterdir()
-             if p.is_file() and p.suffix.lower() in (".log", ".txt", ".csv") and not p.name.startswith(".")]
+             if p.is_file() and p.suffix.lower() in (".log", ".txt", ".csv", ".json", ".jsonl")
+             and not p.name.startswith(".")]
         )
         if not files:
             print(f"  ! No .log/.txt/.csv files found in {path}")

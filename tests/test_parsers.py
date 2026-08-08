@@ -78,7 +78,7 @@ class TestCICIDSParser:
         events = parse_cicids_csv(csv_data)
         assert len(events) == 2
         assert events[0].event_type == "cicids_benign"
-        assert events[1].event_type == "cicids_dos hulk"
+        assert events[1].event_type == "cicids_dos_hulk"
 
 
 class TestNormalizedEvent:

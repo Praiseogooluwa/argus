@@ -21,6 +21,9 @@ reports_db.json
 alerts.log
 *.log
 
+# Eval artifacts
+eval/results.json
+
 # Generated sample data
 ingestion/sample_data/synthetic_*
 
