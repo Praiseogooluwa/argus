@@ -47,9 +47,6 @@ def _check_abuseipdb(ip: str) -> Optional[dict]:
     return None
 
 
-INVESTIGATOR_MODEL_KEY = "INVESTIGATOR_MODEL"
-
-
 def investigate_event(
     event: NormalizedEvent,
     embedder: Optional[Embedder] = None,
@@ -107,15 +104,23 @@ Respond with your investigation findings as JSON."""
     result = call_llm(
         system_prompt=SYSTEM_PROMPT,
         user_prompt=prompt,
-        model=model or INVESTIGATOR_MODEL_KEY,
+        model=model or os.getenv("INVESTIGATOR_MODEL", "llama-3.3-70b-versatile"),
         max_tokens=2048,
     )
 
     result = result.strip()
-    if result.startswith("```json"):
-        result = result[7:]
-    if result.startswith("```"):
-        result = result[3:]
-    if result.endswith("```"):
-        result = result[:-3]
-    return json.loads(result.strip())
+    start = result.find("{")
+    end = result.rfind("}")
+    if start != -1 and end > start:
+        result = result[start : end + 1]
+    try:
+        return json.loads(result.strip())
+    except json.JSONDecodeError:
+        return {
+            "verdict": "suspicious",
+            "confidence": 0.5,
+            "evidence": result.strip()[:500],
+            "patterns": ["LLM returned non-JSON; raw evidence captured"],
+            "timeline": [],
+            "threat_intel": None,
+        }

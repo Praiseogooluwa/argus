@@ -38,30 +38,6 @@ def should_investigate(state: AgentState) -> str:
     return "skip"
 
 
-def investigator_node(state: AgentState) -> dict:
-    event = state.get("current_event")
-    embedder = state.get("_embedder")
-    if not event:
-        return {"errors": ["No current event to investigate"]}
-    try:
-        investigation = investigate_event(event, embedder=embedder)
-        return {"investigation": investigation}
-    except Exception as e:
-        return {"investigation": {"verdict": "error", "confidence": 0.0, "evidence": str(e)}, "errors": [str(e)]}
-
-
-def reporter_node(state: AgentState) -> dict:
-    event = state.get("current_event")
-    investigation = state.get("investigation")
-    if not event or not investigation:
-        return {"errors": ["Missing event or investigation for report"]}
-    try:
-        report = write_report(event, investigation)
-        return {"report": report}
-    except Exception as e:
-        return {"report": f"## Error Generating Report\n\nFailed to generate report: {e}", "errors": [str(e)]}
-
-
 def skip_node(state: AgentState) -> dict:
     event = state.get("current_event")
     report = (
@@ -74,6 +50,27 @@ def skip_node(state: AgentState) -> dict:
 
 
 def build_graph(embedder: Optional[Embedder] = None):
+    def investigator_node(state: AgentState) -> dict:
+        event = state.get("current_event")
+        if not event:
+            return {"errors": ["No current event to investigate"]}
+        try:
+            investigation = investigate_event(event, embedder=embedder)
+            return {"investigation": investigation}
+        except Exception as e:
+            return {"investigation": {"verdict": "error", "confidence": 0.0, "evidence": str(e)}, "errors": [str(e)]}
+
+    def reporter_node(state: AgentState) -> dict:
+        event = state.get("current_event")
+        investigation = state.get("investigation")
+        if not event or not investigation:
+            return {"errors": ["Missing event or investigation for report"]}
+        try:
+            report = write_report(event, investigation)
+            return {"report": report}
+        except Exception as e:
+            return {"report": f"## Error Generating Report\n\nFailed to generate report: {e}", "errors": [str(e)]}
+
     workflow = StateGraph(AgentState)
 
     workflow.add_node("planner", planner_node)
@@ -91,10 +88,7 @@ def build_graph(embedder: Optional[Embedder] = None):
     workflow.add_edge("reporter", END)
     workflow.add_edge("skip", END)
 
-    graph = workflow.compile()
-    if embedder:
-        graph.set_state_keys({"_embedder": embedder})
-    return graph
+    return workflow.compile()
 
 
 def run_pipeline(event: NormalizedEvent, embedder: Optional[Embedder] = None) -> AgentState:
@@ -107,7 +101,5 @@ def run_pipeline(event: NormalizedEvent, embedder: Optional[Embedder] = None) ->
         "report": None,
         "errors": [],
     }
-    if embedder:
-        initial_state["_embedder"] = embedder
     result = graph.invoke(initial_state)
     return result

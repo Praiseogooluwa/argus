@@ -1,5 +1,7 @@
 """Reporter agent: turns investigation findings into a structured markdown incident report."""
 
+import json
+import os
 from typing import Optional
 
 from agents.llm import call_llm
@@ -48,12 +50,11 @@ def write_report(
 ```
 
 Produce a markdown incident report."""
-    import json
 
     return call_llm(
         system_prompt=SYSTEM_PROMPT,
         user_prompt=prompt,
-        model=model or REPORTER_MODEL_KEY,
+        model=model or os.getenv("REPORTER_MODEL", "llama-3.3-70b-versatile"),
         temperature=0.3,
         max_tokens=4096,
     )
