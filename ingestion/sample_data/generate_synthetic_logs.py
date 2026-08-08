@@ -3,11 +3,10 @@
 
 import argparse
 import csv
-import json
+import io
 import os
 import random
 from datetime import datetime, timedelta
-
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -175,9 +174,6 @@ def generate_cicids_csv(num_rows: int, malicious_ratio: float = 0.3) -> str:
         else:
             pass
     return output.getvalue()
-
-
-import io
 
 
 def save_syslog(filepath: str, num_events: int = 100, malicious_ratio: float = 0.3):

@@ -12,7 +12,7 @@ import io
 import json
 import re
 from dataclasses import asdict, dataclass, field
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 
 @dataclass
@@ -26,9 +26,9 @@ class NormalizedEvent:
     source: str = ""
     dest_port: int = 0
     protocol: str = ""
-    extra: Dict[str, Any] = field(default_factory=dict)
+    extra: dict[str, Any] = field(default_factory=dict)
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
 
@@ -64,11 +64,11 @@ def _infer_severity(message: str) -> str:
     return "low"
 
 
-def _extract_ips(message: str) -> List[str]:
+def _extract_ips(message: str) -> list[str]:
     return IP_PATTERN.findall(message)
 
 
-def parse_syslog_line(line: str) -> Optional[NormalizedEvent]:
+def parse_syslog_line(line: str) -> NormalizedEvent | None:
     m = SYSLOG_PATTERN.match(line.strip())
     if not m:
         return None
@@ -88,15 +88,15 @@ def parse_syslog_line(line: str) -> Optional[NormalizedEvent]:
     )
 
 
-def parse_syslog(text: str) -> List[NormalizedEvent]:
+def parse_syslog(text: str) -> list[NormalizedEvent]:
     return [
-        ev for ev in (parse_syslog_line(l) for l in text.strip().split("\n"))
+        ev for ev in (parse_syslog_line(line) for line in text.strip().split("\n"))
         if ev is not None
     ]
 
 
-def parse_syslog_file(file_path: str) -> List[NormalizedEvent]:
-    with open(file_path, "r", encoding="utf-8", errors="replace") as f:
+def parse_syslog_file(file_path: str) -> list[NormalizedEvent]:
+    with open(file_path, encoding="utf-8", errors="replace") as f:
         return parse_syslog(f.read())
 
 
@@ -119,7 +119,7 @@ WEB_ATTACK_HINTS = (
 )
 
 
-def parse_apache_line(line: str) -> Optional[NormalizedEvent]:
+def parse_apache_line(line: str) -> NormalizedEvent | None:
     m = APACHE_COMBINED_PATTERN.match(line.strip())
     if not m:
         return None
@@ -145,15 +145,15 @@ def parse_apache_line(line: str) -> Optional[NormalizedEvent]:
     )
 
 
-def parse_apache(text: str) -> List[NormalizedEvent]:
+def parse_apache(text: str) -> list[NormalizedEvent]:
     return [
-        ev for ev in (parse_apache_line(l) for l in text.strip().split("\n"))
+        ev for ev in (parse_apache_line(line) for line in text.strip().split("\n"))
         if ev is not None
     ]
 
 
-def parse_apache_file(file_path: str) -> List[NormalizedEvent]:
-    with open(file_path, "r", encoding="utf-8", errors="replace") as f:
+def parse_apache_file(file_path: str) -> list[NormalizedEvent]:
+    with open(file_path, encoding="utf-8", errors="replace") as f:
         return parse_apache(f.read())
 
 
@@ -161,8 +161,8 @@ def parse_apache_file(file_path: str) -> List[NormalizedEvent]:
 # JSON lines ("message : meaning one JSON object per line")
 # ---------------------------------------------------------------------------
 
-def parse_json_lines(text: str) -> List[NormalizedEvent]:
-    events: List[NormalizedEvent] = []
+def parse_json_lines(text: str) -> list[NormalizedEvent]:
+    events: list[NormalizedEvent] = []
     for line in text.strip().split("\n"):
         line = line.strip()
         if not line:
@@ -191,8 +191,8 @@ def parse_json_lines(text: str) -> List[NormalizedEvent]:
     return events
 
 
-def parse_jsonl_file(file_path: str) -> List[NormalizedEvent]:
-    with open(file_path, "r", encoding="utf-8", errors="replace") as f:
+def parse_jsonl_file(file_path: str) -> list[NormalizedEvent]:
+    with open(file_path, encoding="utf-8", errors="replace") as f:
         return parse_json_lines(f.read())
 
 
@@ -213,8 +213,8 @@ CICIDS_FIELD_MAP = {
 }
 
 
-def parse_cicids_csv(csv_content: str) -> List[NormalizedEvent]:
-    events: List[NormalizedEvent] = []
+def parse_cicids_csv(csv_content: str) -> list[NormalizedEvent]:
+    events: list[NormalizedEvent] = []
     reader = csv.DictReader(io.StringIO(csv_content))
     for row in reader:
         label = row.get(" Label", row.get("label", "BENIGN")).strip()
@@ -239,8 +239,8 @@ def parse_cicids_csv(csv_content: str) -> List[NormalizedEvent]:
     return events
 
 
-def parse_csv_file(file_path: str) -> List[NormalizedEvent]:
-    with open(file_path, "r", encoding="utf-8", errors="replace") as f:
+def parse_csv_file(file_path: str) -> list[NormalizedEvent]:
+    with open(file_path, encoding="utf-8", errors="replace") as f:
         return parse_cicids_csv(f.read())
 
 
@@ -248,7 +248,7 @@ def parse_csv_file(file_path: str) -> List[NormalizedEvent]:
 # Auto-detection
 # ---------------------------------------------------------------------------
 
-def parse_any_file(file_path: str) -> List[NormalizedEvent]:
+def parse_any_file(file_path: str) -> list[NormalizedEvent]:
     """Parse a file; format chosen by suffix and, for logs, by line sampling.
 
     - `.json` / `.jsonl` -> JSON lines parser
@@ -263,15 +263,15 @@ def parse_any_file(file_path: str) -> List[NormalizedEvent]:
     if suffix == "csv":
         return parse_csv_file(file_path)
 
-    with open(file_path, "r", encoding="utf-8", errors="replace") as f:
+    with open(file_path, encoding="utf-8", errors="replace") as f:
         text = f.read()
 
-    lines = [l for l in text.strip().split("\n") if l.strip()]
+    lines = [line for line in text.strip().split("\n") if line.strip()]
     if not lines:
         return []
 
-    syslog_hits = sum(1 for l in lines if parse_syslog_line(l) is not None)
-    apache_hits = sum(1 for l in lines if parse_apache_line(l) is not None)
+    syslog_hits = sum(1 for line in lines if parse_syslog_line(line) is not None)
+    apache_hits = sum(1 for line in lines if parse_apache_line(line) is not None)
 
     if syslog_hits == 0 and apache_hits == 0:
         return []

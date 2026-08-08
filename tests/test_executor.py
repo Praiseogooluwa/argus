@@ -1,8 +1,6 @@
 """Tests for the action executor + default actions."""
 
-import os
 
-import pytest
 
 from executor.actions import ACTION_REGISTRY
 from executor.executor import execute_action, execute_approved_actions

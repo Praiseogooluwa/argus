@@ -1,11 +1,9 @@
 """Planner agent: reads incoming normalized events, assigns priority, decides whether to investigate."""
 
 import os
-from typing import Optional
 
 from agents.llm import call_llm
 from ingestion.parsers import NormalizedEvent
-
 
 SYSTEM_PROMPT = """You are a security triage planner. Given a normalized security event, decide if it warrants a full investigation.
 
@@ -19,7 +17,7 @@ Only set should_investigate=true for events that are clearly malicious or suspic
 Benign or low-severity events should be flagged as should_investigate=false."""
 
 
-def plan_event(event: NormalizedEvent, model: Optional[str] = None) -> dict:
+def plan_event(event: NormalizedEvent, model: str | None = None) -> dict:
     prompt = f"""## Event to triage
 
 - **Timestamp**: {event.timestamp}

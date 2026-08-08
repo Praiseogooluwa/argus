@@ -4,8 +4,7 @@ import json
 import os
 import time
 import uuid
-from typing import Any, Dict, List, Optional
-
+from typing import Any
 
 REPORTS_FILE = os.path.join(
     os.path.dirname(os.path.abspath(__file__)),
@@ -17,16 +16,16 @@ REPORTS_FILE = os.path.join(
 class ReportDB:
     def __init__(self, filepath: str = REPORTS_FILE):
         self.filepath = filepath
-        self._reports: Dict[str, dict] = {}
+        self._reports: dict[str, dict] = {}
         self._load()
 
     def _load(self):
         if os.path.exists(self.filepath):
             try:
-                with open(self.filepath, "r") as f:
+                with open(self.filepath) as f:
                     data = json.load(f)
                     self._reports = data.get("reports", {})
-            except (json.JSONDecodeError, IOError):
+            except (OSError, json.JSONDecodeError):
                 self._reports = {}
 
     def _save(self):
@@ -34,7 +33,7 @@ class ReportDB:
         with open(self.filepath, "w") as f:
             json.dump({"reports": self._reports}, f, indent=2)
 
-    def add_report(self, report: Dict[str, Any]) -> str:
+    def add_report(self, report: dict[str, Any]) -> str:
         report_id = str(uuid.uuid4())
         now = time.time()
         entry = {
@@ -50,23 +49,23 @@ class ReportDB:
         self._save()
         return report_id
 
-    def get_pending(self) -> List[Dict[str, Any]]:
+    def get_pending(self) -> list[dict[str, Any]]:
         return [
             r for r in self._reports.values()
             if r["status"] == "pending"
         ]
 
-    def get_all(self) -> List[Dict[str, Any]]:
+    def get_all(self) -> list[dict[str, Any]]:
         return sorted(
             self._reports.values(),
             key=lambda x: x["created_at"],
             reverse=True,
         )
 
-    def get_by_id(self, report_id: str) -> Optional[Dict[str, Any]]:
+    def get_by_id(self, report_id: str) -> dict[str, Any] | None:
         return self._reports.get(report_id)
 
-    def approve(self, report_id: str, actions: Optional[List[str]] = None) -> bool:
+    def approve(self, report_id: str, actions: list[str] | None = None) -> bool:
         report = self._reports.get(report_id)
         if not report:
             return False
@@ -97,7 +96,7 @@ class ReportDB:
         self._save()
         return True
 
-    def get_stats(self) -> Dict[str, Any]:
+    def get_stats(self) -> dict[str, Any]:
         total = len(self._reports)
         pending = len(self.get_pending())
         approved = sum(1 for r in self._reports.values() if r["status"] == "approved")

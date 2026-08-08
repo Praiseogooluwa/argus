@@ -1,48 +1,45 @@
 """FastAPI dashboard serving the approval queue and report history."""
 
-import os
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Optional
-
-from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse
-from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
-
-sys.path.insert(0, str(Path(__file__).parent.parent))
+from typing import Any
 
 from dotenv import load_dotenv
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import HTMLResponse
+from pydantic import BaseModel
 
 load_dotenv()
 
-from dashboard.db import get_db
-from agents.guardrail import load_allowlist
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
+from agents.guardrail import load_allowlist  # noqa: E402
+from dashboard.db import get_db  # noqa: E402
 
 app = FastAPI(title="Argus Dashboard")
 
 
 class ApproveRequest(BaseModel):
-    actions: Optional[List[str]] = None
+    actions: list[str] | None = None
 
 
 class EditRequest(BaseModel):
     report: str
 
 
-@app.get("/api/reports/pending", response_model=List[Dict[str, Any]])
+@app.get("/api/reports/pending", response_model=list[dict[str, Any]])
 def get_pending_reports():
     db = get_db()
     return db.get_pending()
 
 
-@app.get("/api/reports", response_model=List[Dict[str, Any]])
+@app.get("/api/reports", response_model=list[dict[str, Any]])
 def get_all_reports():
     db = get_db()
     return db.get_all()
 
 
-@app.get("/api/reports/{report_id}", response_model=Dict[str, Any])
+@app.get("/api/reports/{report_id}", response_model=dict[str, Any])
 def get_report(report_id: str):
     db = get_db()
     report = db.get_by_id(report_id)
@@ -246,7 +243,7 @@ function renderMarkdown(text) {
     .replace(/^### (.*$)/gm, '<h3>$1</h3>')
     .replace(/^## (.*$)/gm, '<h2>$1</h2>')
     .replace(/^# (.*$)/gm, '<h1>$1</h1>')
-    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\\*\\*(.*?)\\*\\*/g, '<strong>$1</strong>')
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/^- (.*$)/gm, '• $1')
     .replace(/\\n/g, '<br>');

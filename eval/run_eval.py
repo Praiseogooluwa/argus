@@ -2,11 +2,10 @@
 """Evaluation harness: tests the agent pipeline against labeled events and reports accuracy metrics."""
 
 import json
-import os
 import sys
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
@@ -14,24 +13,22 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from ingestion.parsers import NormalizedEvent
-from agents.planner import plan_event
-from agents.guardrail import are_actions_enabled
-
+from agents.planner import plan_event  # noqa: E402
+from ingestion.parsers import NormalizedEvent  # noqa: E402
 
 LABELED_FILE = Path(__file__).parent / "labeled_events.jsonl"
 
 
-def load_labeled_events(filepath: str = str(LABELED_FILE)) -> List[Dict[str, Any]]:
+def load_labeled_events(filepath: str = str(LABELED_FILE)) -> list[dict[str, Any]]:
     events = []
-    with open(filepath, "r") as f:
+    with open(filepath) as f:
         for line in f:
             if line.strip():
                 events.append(json.loads(line))
     return events
 
 
-def event_from_dict(d: Dict[str, Any]) -> NormalizedEvent:
+def event_from_dict(d: dict[str, Any]) -> NormalizedEvent:
     return NormalizedEvent(
         timestamp=d.get("timestamp", ""),
         source_ip=d.get("source_ip", ""),
@@ -44,9 +41,9 @@ def event_from_dict(d: Dict[str, Any]) -> NormalizedEvent:
 
 
 def run_eval(
-    events: List[Dict[str, Any]],
+    events: list[dict[str, Any]],
     dry_run: bool = False,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     results = []
     tp = tn = fp = fn = 0
     total_time = 0.0
@@ -54,7 +51,6 @@ def run_eval(
     for i, item in enumerate(events):
         ev = event_from_dict(item)
         true_label = item.get("label", "unknown")
-        expected = item.get("expected_action", "ignore")
         category = item.get("category", "unknown")
         is_attack = true_label in ("malicious", "suspicious")
 
@@ -118,8 +114,8 @@ def run_eval(
     }
 
 
-def _category_breakdown(results: List[Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
-    categories: Dict[str, Dict[str, Any]] = {}
+def _category_breakdown(results: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    categories: dict[str, dict[str, Any]] = {}
     for r in results:
         cat = r.get("category", "unknown")
         entry = categories.setdefault(cat, {"total": 0, "correct": 0})
@@ -136,7 +132,7 @@ def _category_breakdown(results: List[Dict[str, Any]]) -> Dict[str, Dict[str, An
     return out
 
 
-def print_report(stats: Dict[str, Any]):
+def print_report(stats: dict[str, Any]):
     print("=" * 60)
     print("Argus Evaluation Report")
     print("=" * 60)

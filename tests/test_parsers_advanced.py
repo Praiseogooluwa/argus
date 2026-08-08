@@ -1,10 +1,9 @@
 """Tests for Apache, JSON-lines, and auto-detection parsers."""
 
 from ingestion.parsers import (
-    parse_apache_line,
-    parse_apache,
-    parse_json_lines,
     parse_any_file,
+    parse_apache_line,
+    parse_json_lines,
     parse_syslog_line,
 )
 

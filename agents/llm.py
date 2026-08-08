@@ -1,7 +1,6 @@
 """LLM client supporting Groq (default) and OpenRouter via a single OpenAI-compatible API."""
 
 import os
-from typing import Optional
 
 from openai import OpenAI
 
@@ -43,7 +42,7 @@ def get_client() -> OpenAI:
 def call_llm(
     system_prompt: str,
     user_prompt: str,
-    model: Optional[str] = None,
+    model: str | None = None,
     temperature: float = 0.3,
     max_tokens: int = 4096,
 ) -> str:

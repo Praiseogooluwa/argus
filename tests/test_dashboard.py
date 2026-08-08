@@ -22,8 +22,6 @@ def _reset_db(db):
 class TestDashboardAPI:
     def setup_method(self):
         self.db = _fresh_db()
-        old_db = get_db
-        import dashboard.app as app_mod
         self._orig_report_db = None
         # point app's module-level db to our fresh instance
         import dashboard.app as dash_app

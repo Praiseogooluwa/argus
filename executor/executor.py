@@ -1,9 +1,9 @@
 """Action executor: fires approved actions, and only ones present in the allowlist."""
 
 import logging
-from typing import Any, Dict, List, Optional
+from typing import Any
 
-from agents.guardrail import load_allowlist, is_action_allowed, are_actions_enabled
+from agents.guardrail import are_actions_enabled, is_action_allowed, load_allowlist
 from executor.actions import ACTION_REGISTRY
 
 logger = logging.getLogger(__name__)
@@ -11,10 +11,10 @@ logger = logging.getLogger(__name__)
 
 def execute_action(
     action_name: str,
-    event: Dict[str, Any],
+    event: dict[str, Any],
     report: str,
-    allowlist: Optional[List[Dict]] = None,
-) -> Dict[str, Any]:
+    allowlist: list[dict] | None = None,
+) -> dict[str, Any]:
     if allowlist is None:
         allowlist = load_allowlist()
 
@@ -49,10 +49,10 @@ def execute_action(
 
 
 def execute_approved_actions(
-    approved_actions: List[str],
-    event: Dict[str, Any],
+    approved_actions: list[str],
+    event: dict[str, Any],
     report: str,
-) -> List[Dict[str, Any]]:
+) -> list[dict[str, Any]]:
     results = []
     for action_name in approved_actions:
         result = execute_action(action_name, event, report)

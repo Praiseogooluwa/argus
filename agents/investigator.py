@@ -2,12 +2,10 @@
 
 import json
 import os
-from typing import Optional
 
 from agents.llm import call_llm
-from ingestion.parsers import NormalizedEvent
 from ingestion.embedder import Embedder
-
+from ingestion.parsers import NormalizedEvent
 
 SYSTEM_PROMPT = """You are a security investigator. Given a flagged event and its related past events from a vector database, build a structured investigation summary.
 
@@ -20,7 +18,7 @@ Output a JSON object with:
 - "confidence": 0.0 to 1.0"""
 
 
-def _check_abuseipdb(ip: str) -> Optional[dict]:
+def _check_abuseipdb(ip: str) -> dict | None:
     api_key = os.getenv("ABUSEIPDB_API_KEY")
     if not api_key:
         return None
@@ -49,8 +47,8 @@ def _check_abuseipdb(ip: str) -> Optional[dict]:
 
 def investigate_event(
     event: NormalizedEvent,
-    embedder: Optional[Embedder] = None,
-    model: Optional[str] = None,
+    embedder: Embedder | None = None,
+    model: str | None = None,
 ) -> dict:
     related = []
     if embedder:

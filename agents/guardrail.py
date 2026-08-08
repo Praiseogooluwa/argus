@@ -1,24 +1,24 @@
 """Guardrail enforcing the action allowlist from config/action_allowlist.yaml."""
 
 import os
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 import yaml
 
 
-def load_allowlist(path: Optional[str] = None) -> List[Dict[str, Any]]:
+def load_allowlist(path: str | None = None) -> list[dict[str, Any]]:
     if path is None:
         path = os.path.join(
             os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
             "config",
             "action_allowlist.yaml",
         )
-    with open(path, "r") as f:
+    with open(path) as f:
         data = yaml.safe_load(f)
     return data.get("actions", [])
 
 
-def is_action_allowed(action_name: str, allowlist: Optional[List[Dict]] = None) -> bool:
+def is_action_allowed(action_name: str, allowlist: list[dict] | None = None) -> bool:
     if allowlist is None:
         allowlist = load_allowlist()
     for action in allowlist:
@@ -27,7 +27,7 @@ def is_action_allowed(action_name: str, allowlist: Optional[List[Dict]] = None) 
     return False
 
 
-def get_allowed_actions(allowlist: Optional[List[Dict]] = None) -> List[str]:
+def get_allowed_actions(allowlist: list[dict] | None = None) -> list[str]:
     if allowlist is None:
         allowlist = load_allowlist()
     return [a["name"] for a in allowlist if a.get("enabled", True)]
@@ -35,9 +35,9 @@ def get_allowed_actions(allowlist: Optional[List[Dict]] = None) -> List[str]:
 
 def validate_action_against_allowlist(
     action_name: str,
-    report: Dict[str, Any],
-    allowlist: Optional[List[Dict]] = None,
-) -> Dict[str, Any]:
+    report: dict[str, Any],
+    allowlist: list[dict] | None = None,
+) -> dict[str, Any]:
     if allowlist is None:
         allowlist = load_allowlist()
 

@@ -2,11 +2,9 @@
 
 import json
 import os
-from typing import Optional
 
 from agents.llm import call_llm
 from ingestion.parsers import NormalizedEvent
-
 
 SYSTEM_PROMPT = """You are a security report writer. Given an event and investigation findings, produce a clear, structured markdown incident report.
 
@@ -28,7 +26,7 @@ REPORTER_MODEL_KEY = "REPORTER_MODEL"
 def write_report(
     event: NormalizedEvent,
     investigation: dict,
-    model: Optional[str] = None,
+    model: str | None = None,
 ) -> str:
     prompt = f"""## Event
 

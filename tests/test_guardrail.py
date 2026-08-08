@@ -1,14 +1,12 @@
 """Tests for the guardrail: allowlist enforcement and kill switch."""
 
-import os
 
-import pytest
 
 from agents.guardrail import (
-    load_allowlist,
-    is_action_allowed,
-    get_allowed_actions,
     are_actions_enabled,
+    get_allowed_actions,
+    is_action_allowed,
+    load_allowlist,
 )
 
 DEFAULT_ALLOWLIST = [

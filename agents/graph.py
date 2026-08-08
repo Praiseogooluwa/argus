@@ -1,23 +1,23 @@
 """LangGraph orchestration: planner -> investigator -> reporter."""
 
-from typing import Any, Dict, List, Optional, TypedDict
+from typing import TypedDict
 
-from langgraph.graph import StateGraph, END
+from langgraph.graph import END, StateGraph
 
-from agents.planner import plan_event
 from agents.investigator import investigate_event
+from agents.planner import plan_event
 from agents.reporter import write_report
-from ingestion.parsers import NormalizedEvent
 from ingestion.embedder import Embedder
+from ingestion.parsers import NormalizedEvent
 
 
 class AgentState(TypedDict):
-    events: List[NormalizedEvent]
-    current_event: Optional[NormalizedEvent]
-    plan: Optional[dict]
-    investigation: Optional[dict]
-    report: Optional[str]
-    errors: List[str]
+    events: list[NormalizedEvent]
+    current_event: NormalizedEvent | None
+    plan: dict | None
+    investigation: dict | None
+    report: str | None
+    errors: list[str]
 
 
 def planner_node(state: AgentState) -> dict:
@@ -49,7 +49,7 @@ def skip_node(state: AgentState) -> dict:
     return {"report": report, "investigation": {"verdict": "skipped", "confidence": 0.0}}
 
 
-def build_graph(embedder: Optional[Embedder] = None):
+def build_graph(embedder: Embedder | None = None):
     def investigator_node(state: AgentState) -> dict:
         event = state.get("current_event")
         if not event:
@@ -91,7 +91,7 @@ def build_graph(embedder: Optional[Embedder] = None):
     return workflow.compile()
 
 
-def run_pipeline(event: NormalizedEvent, embedder: Optional[Embedder] = None) -> AgentState:
+def run_pipeline(event: NormalizedEvent, embedder: Embedder | None = None) -> AgentState:
     graph = build_graph(embedder)
     initial_state: AgentState = {
         "events": [event],

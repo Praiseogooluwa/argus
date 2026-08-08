@@ -12,7 +12,6 @@ import argparse
 import os
 import sys
 from pathlib import Path
-from typing import List, Tuple
 
 from dotenv import load_dotenv
 
@@ -20,14 +19,19 @@ load_dotenv()
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-from ingestion.parsers import NormalizedEvent, parse_any_file
-from ingestion.embedder import Embedder
-from agents.graph import run_pipeline
-from agents.llm import has_llm_key
-from dashboard.db import get_db
+from agents.graph import run_pipeline  # noqa: E402
+from agents.llm import has_llm_key  # noqa: E402
+from dashboard.db import get_db  # noqa: E402
+from ingestion.embedder import Embedder  # noqa: E402
+from ingestion.parsers import (  # noqa: E402
+    NormalizedEvent,
+    parse_any_file,
+    parse_csv_file,
+    parse_syslog_file,
+)
 
 
-def ingest_sample_data() -> List[NormalizedEvent]:
+def ingest_sample_data() -> list[NormalizedEvent]:
     sample_dir = Path("ingestion/sample_data")
     syslog_file = sample_dir / "synthetic_syslog.log"
     csv_file = sample_dir / "synthetic_cicids.csv"
@@ -53,11 +57,11 @@ def ingest_sample_data() -> List[NormalizedEvent]:
     return all_events
 
 
-def parse_file(file_path: Path) -> Tuple[List[NormalizedEvent], int]:
+def parse_file(file_path: Path) -> tuple[list[NormalizedEvent], int]:
     """Parse a single file, returning (events, total_lines). Never raises."""
     try:
-        with open(file_path, "r", encoding="utf-8", errors="replace") as f:
-            lines = [l for l in f if l.strip()]
+        with open(file_path, encoding="utf-8", errors="replace") as f:
+            lines = [line for line in f if line.strip()]
         events = parse_any_file(str(file_path))
         return events, len(lines)
     except Exception as e:
@@ -65,7 +69,7 @@ def parse_file(file_path: Path) -> Tuple[List[NormalizedEvent], int]:
         return [], 0
 
 
-def ingest_real_path(path: Path) -> List[NormalizedEvent]:
+def ingest_real_path(path: Path) -> list[NormalizedEvent]:
     """Ingest a real log file or an entire directory of logs."""
     all_events = []
 
@@ -96,14 +100,14 @@ def ingest_real_path(path: Path) -> List[NormalizedEvent]:
     return []
 
 
-def embed_events(events: List[NormalizedEvent]) -> Embedder:
+def embed_events(events: list[NormalizedEvent]) -> Embedder:
     embedder = Embedder()
     count = embedder.embed_and_store(events)
     print(f"  Stored {count} events in Chroma")
     return embedder
 
 
-def process_events(events: List[NormalizedEvent], embedder: Embedder, max_reports: int = 25):
+def process_events(events: list[NormalizedEvent], embedder: Embedder, max_reports: int = 25):
     db = get_db()
     high_severity = [e for e in events if e.severity_hint in ("high", "critical")]
     if not high_severity:
@@ -124,7 +128,7 @@ def process_events(events: List[NormalizedEvent], embedder: Embedder, max_report
     print(f"  Pending approval: {len(db.get_pending())}")
 
     if db.get_pending():
-        print(f"\n  View the dashboard to approve/reject reports.")
+        print("\n  View the dashboard to approve/reject reports.")
         print(f"  Dashboard: http://localhost:{os.getenv('API_PORT', '8000')}")
 
 
@@ -155,7 +159,7 @@ def main():
         events = ingest_sample_data()
         if not events:
             print("No sample data found. Generating synthetic logs...")
-            from ingestion.sample_data.generate_synthetic_logs import save_syslog, save_cicids_csv
+            from ingestion.sample_data.generate_synthetic_logs import save_cicids_csv, save_syslog
             save_syslog(str(Path("ingestion/sample_data/synthetic_syslog.log")), 50, 0.3)
             save_cicids_csv(str(Path("ingestion/sample_data/synthetic_cicids.csv")), 50, 0.3)
             events = ingest_sample_data()

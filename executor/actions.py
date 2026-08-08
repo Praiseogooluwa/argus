@@ -4,17 +4,16 @@ All actions receive (event, report) kwargs.
 Only actions listed in config/action_allowlist.yaml can be executed.
 """
 
-import json
 import logging
 import os
-from typing import Any, Dict
+from typing import Any
 
 import requests
 
 logger = logging.getLogger(__name__)
 
 
-def write_to_alerts_log(event: Dict[str, Any], report: str, **kwargs) -> Dict[str, Any]:
+def write_to_alerts_log(event: dict[str, Any], report: str, **kwargs) -> dict[str, Any]:
     """Append the incident report to alerts.log."""
     log_path = os.getenv("ALERTS_LOG_PATH", "alerts.log")
     timestamp = event.get("timestamp", "unknown")
@@ -34,7 +33,7 @@ def write_to_alerts_log(event: Dict[str, Any], report: str, **kwargs) -> Dict[st
         return {"success": False, "message": str(e)}
 
 
-def post_to_webhook(event: Dict[str, Any], report: str, **kwargs) -> Dict[str, Any]:
+def post_to_webhook(event: dict[str, Any], report: str, **kwargs) -> dict[str, Any]:
     """POST the incident report as JSON to a configured webhook URL."""
     webhook_url = os.getenv("WEBHOOK_URL")
     if not webhook_url:
@@ -55,7 +54,7 @@ def post_to_webhook(event: Dict[str, Any], report: str, **kwargs) -> Dict[str, A
         return {"success": False, "message": str(e)}
 
 
-def post_to_slack(event: Dict[str, Any], report: str, **kwargs) -> Dict[str, Any]:
+def post_to_slack(event: dict[str, Any], report: str, **kwargs) -> dict[str, Any]:
     """Send the incident report summary to a Slack channel via webhook."""
     webhook_url = os.getenv("SLACK_WEBHOOK_URL")
     if not webhook_url:
@@ -78,7 +77,7 @@ def post_to_slack(event: Dict[str, Any], report: str, **kwargs) -> Dict[str, Any
         return {"success": False, "message": str(e)}
 
 
-def create_github_issue(event: Dict[str, Any], report: str, **kwargs) -> Dict[str, Any]:
+def create_github_issue(event: dict[str, Any], report: str, **kwargs) -> dict[str, Any]:
     """Create a GitHub issue from the incident report."""
     token = os.getenv("GITHUB_TOKEN")
     repo = os.getenv("GITHUB_REPO")

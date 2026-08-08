@@ -1,11 +1,10 @@
 """Tests for the ingestion parsers."""
 
-import pytest
 from ingestion.parsers import (
+    NormalizedEvent,
+    parse_cicids_csv,
     parse_syslog,
     parse_syslog_line,
-    parse_cicids_csv,
-    NormalizedEvent,
 )
 
 

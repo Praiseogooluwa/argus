@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Entry point for the single-agent baseline. Run against sample data."""
 
-import os
 import sys
 from pathlib import Path
 
@@ -11,9 +10,9 @@ load_dotenv()
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-from ingestion.parsers import parse_syslog_file, parse_csv_file
-from ingestion.embedder import Embedder
-from agents.single_agent import analyze_event
+from agents.single_agent import analyze_event  # noqa: E402
+from ingestion.embedder import Embedder  # noqa: E402
+from ingestion.parsers import parse_syslog_file  # noqa: E402
 
 
 def main():

@@ -7,8 +7,8 @@ import time
 
 import pytest
 
-from ingestion.parsers import NormalizedEvent
 from ingestion.embedder import Embedder
+from ingestion.parsers import NormalizedEvent
 
 
 @pytest.fixture

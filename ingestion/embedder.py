@@ -1,7 +1,6 @@
 """Embedding and vector store integration using Chroma and sentence-transformers."""
 
 import os
-from typing import List, Optional
 
 import chromadb
 from chromadb.config import Settings
@@ -19,7 +18,7 @@ def _persist_dir() -> str:
 
 
 class Embedder:
-    def __init__(self, model_name: Optional[str] = None):
+    def __init__(self, model_name: str | None = None):
         self.model_name = model_name or _default_model_name()
         self.model = SentenceTransformer(self.model_name)
         self.client = chromadb.PersistentClient(
@@ -41,7 +40,7 @@ class Embedder:
             f"Raw: {event.raw_message}"
         )
 
-    def embed_and_store(self, events: List[NormalizedEvent]) -> int:
+    def embed_and_store(self, events: list[NormalizedEvent]) -> int:
         if not events:
             return 0
 
@@ -71,7 +70,7 @@ class Embedder:
 
     def query_similar(
         self, query: str, n_results: int = 5
-    ) -> List[dict]:
+    ) -> list[dict]:
         query_embedding = self.model.encode([query]).tolist()[0]
         results = self.collection.query(
             query_embeddings=[query_embedding],
@@ -87,7 +86,7 @@ class Embedder:
             })
         return output
 
-    def query_by_event(self, event: NormalizedEvent, n_results: int = 5) -> List[dict]:
+    def query_by_event(self, event: NormalizedEvent, n_results: int = 5) -> list[dict]:
         query_text = self._chunk_text(event)
         return self.query_similar(query_text, n_results=n_results)
 
